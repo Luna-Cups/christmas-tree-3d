@@ -4317,6 +4317,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             setupLights();
             createTextures();
             createParticles(); 
+            buildRealTree();
             createDust();
             createSnow();
             loadPredefinedImages();
@@ -4575,6 +4576,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
                     }
                 }
                 if (mode === 'FOCUS' && this.mesh === focusTargetMesh) this.mesh.lookAt(camera.position); 
+                this.mesh.visible = (mode !== 'TREE') || this.type === 'PHOTO';
                 let s = this.baseScale;
                 if (this.isDust) {
                     s = this.baseScale * (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
@@ -4597,7 +4599,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             photos.forEach((p, i) => {
                 const y = bottomY + stepY * i + stepY/2;
                 const normalizedH = (y + h/2) / CONFIG.particles.treeHeight; 
-                const r = Math.max(1.0, CONFIG.particles.treeRadius * (1.0 - normalizedH)) + 2.9; 
+                const r = Math.max(1.7, treeRadiusAt(y) + 1.15); 
                 const angle = normalizedH * Math.PI * 2 * loops + (Math.PI/4); 
                 p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
             });
@@ -4609,6 +4611,133 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
 //   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
 //   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
 // --> 
+                function treeLayers() {
+            const H = CONFIG.particles.treeHeight, R = CONFIG.particles.treeRadius, layers = 9, out = [];
+            for (let k = 0; k < layers; k++) {
+                const f = k / (layers - 1);
+                const yBase = -H / 2 + f * H * 0.88;
+                const r = R * (1 - f * 0.90);
+                const lh = H * 0.24 * (1 - f * 0.18);
+                const cy = yBase + lh * 0.32;
+                out.push({ cy: cy, r: r, lh: lh, base: cy - lh / 2, apex: cy + lh / 2 });
+            }
+            return out;
+        }
+        function treeRadiusAt(y) {
+            let m = 0;
+            const ls = window.__treeLayers || [];
+            for (let i = 0; i < ls.length; i++) {
+                const c = ls[i];
+                if (y >= c.base && y <= c.apex) m = Math.max(m, c.r * (1 - (y - c.base) / c.lh));
+            }
+            return m;
+        }
+
+        function buildRealTree() {
+            const H = CONFIG.particles.treeHeight, R = CONFIG.particles.treeRadius;
+            const g = new THREE.Group();
+            g.name = 'realTree';
+            const ls = treeLayers();
+            window.__treeLayers = ls;
+
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1.0, metalness: 0.0 });
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.8, 3.4, 10), trunkMat);
+            trunk.position.y = -H / 2 + 1.2;
+            g.add(trunk);
+
+            const greenMat = new THREE.MeshStandardMaterial({ color: 0x123c27, roughness: 0.95, metalness: 0.0, flatShading: true });
+            const greenMat2 = new THREE.MeshStandardMaterial({ color: 0x0d2e1d, roughness: 0.97, metalness: 0.0, flatShading: true });
+
+            function jitterCone(geo, amp) {
+                const pos = geo.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+                    const rr = Math.sqrt(x * x + z * z);
+                    if (rr < 0.001) continue;
+                    const ang = Math.atan2(z, x);
+                    const n = Math.sin(y * 4.3 + ang * 7.0) * 0.5 + Math.sin(ang * 3.0 + y * 2.0) * 0.5;
+                    const k = 1 + n * amp;
+                    pos.setXYZ(i, x * k, y + n * amp * 0.6, z * k);
+                }
+                pos.needsUpdate = true;
+            }
+
+            for (let k = 0; k < ls.length; k++) {
+                const c = ls[k];
+                const geo = new THREE.ConeGeometry(c.r, c.lh, 22, 3, true);
+                jitterCone(geo, 0.10);
+                const cone = new THREE.Mesh(geo, (k % 2 === 0) ? greenMat : greenMat2);
+                cone.position.y = c.cy;
+                cone.rotation.y = k * 0.55;
+                g.add(cone);
+            }
+
+            function surfacePoint() {
+                const f = Math.pow(Math.random(), 0.8);
+                const y = -H / 2 + f * H * 0.9;
+                const rr = treeRadiusAt(y);
+                if (rr <= 0.05) return null;
+                const a = Math.random() * Math.PI * 2;
+                return { y: y, a: a, r: rr };
+            }
+
+            function glowTexture() {
+                const c = document.createElement('canvas');
+                c.width = c.height = 64;
+                const ctx = c.getContext('2d');
+                const grd = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+                grd.addColorStop(0, 'rgba(255,255,255,1)');
+                grd.addColorStop(0.35, 'rgba(255,228,158,0.9)');
+                grd.addColorStop(1, 'rgba(255,200,90,0)');
+                ctx.fillStyle = grd;
+                ctx.fillRect(0, 0, 64, 64);
+                return new THREE.CanvasTexture(c);
+            }
+
+            // 暖色小灯串（贴在枝层表面）
+            const lights = [];
+            for (let i = 0; i < 420; i++) {
+                const p = surfacePoint();
+                if (!p) continue;
+                lights.push(Math.cos(p.a) * p.r * 1.02, p.y, Math.sin(p.a) * p.r * 1.02);
+            }
+            const lightGeo = new THREE.BufferGeometry();
+            lightGeo.setAttribute('position', new THREE.Float32BufferAttribute(lights, 3));
+            const lightMat = new THREE.PointsMaterial({
+                color: 0xffd28f, size: 0.62, map: glowTexture(), transparent: true, opacity: 0.95,
+                blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+            });
+            g.add(new THREE.Points(lightGeo, lightMat));
+
+            // 红球挂件
+            const redMat = new THREE.MeshPhysicalMaterial({ color: 0x9e0f14, metalness: 0.55, roughness: 0.22, clearcoat: 1.0, emissive: 0x2a0000 });
+            const ballGeo = new THREE.SphereGeometry(0.34, 16, 12);
+            for (let i = 0; i < 46; i++) {
+                const p = surfacePoint();
+                if (!p) continue;
+                const ball = new THREE.Mesh(ballGeo, redMat);
+                ball.position.set(Math.cos(p.a) * p.r * 1.02, p.y, Math.sin(p.a) * p.r * 1.02);
+                ball.scale.setScalar(0.85 + Math.random() * 0.5);
+                g.add(ball);
+            }
+
+            // 枝上积雪的雪点
+            const snowDots = [];
+            for (let i = 0; i < 520; i++) {
+                const p = surfacePoint();
+                if (!p) continue;
+                snowDots.push(Math.cos(p.a) * p.r * 1.01, p.y, Math.sin(p.a) * p.r * 1.01);
+            }
+            const sdGeo = new THREE.BufferGeometry();
+            sdGeo.setAttribute('position', new THREE.Float32BufferAttribute(snowDots, 3));
+            const sdMat = new THREE.PointsMaterial({ color: 0xf2f8fd, size: 0.30, transparent: true, opacity: 0.9, depthWrite: false });
+            g.add(new THREE.Points(sdGeo, sdMat));
+
+            g.visible = false;
+            mainGroup.add(g);
+            window.realTree = g;
+        }
+
         function createParticles() {
             const sphereGeo = new THREE.SphereGeometry(0.5, 32, 32); 
             const boxGeo = new THREE.BoxGeometry(0.55, 0.55, 0.55); 
@@ -4801,7 +4930,7 @@ function loadPredefinedImages() {
                 STATE.hand.lastSeen = performance.now();
                 const lm = result.landmarks[0];
                 const rawX = (0.5 - lm[9].x) * 2;
-                const rawY = (0.5 - lm[9].y) * 2;
+                const rawY = (lm[9].y - 0.5) * 2;
                 if (typeof STATE.hand.x === 'number') {
                     const dx = rawX - STATE.hand.x;
                     const dy = rawY - STATE.hand.y;
@@ -4912,6 +5041,7 @@ function setupEvents() {
             }
             mainGroup.rotation.y = STATE.rotation.y;
             mainGroup.rotation.x = STATE.rotation.x;
+            if (window.realTree) window.realTree.visible = (STATE.mode === 'TREE');
             particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
             updateSnow();
             composer.render();
