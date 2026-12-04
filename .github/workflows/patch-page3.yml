@@ -1,0 +1,33 @@
+name: patch-page3
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/patch-page3.yml'
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch index.html
+        run: |
+          python3 - <<'PY'
+          import io
+          p = 'index.html'
+          s = io.open(p, encoding='utf-8', newline='').read()
+          a = 'aRand > 1.0 - uExplode * 0.92'
+          b = 'aRand > 1.0 - uExplode * 0.95'
+          assert s.count(a) == 1, ('anchor count', s.count(a))
+          s = s.replace(a, b)
+          io.open(p, 'w', encoding='utf-8', newline='').write(s)
+          print('patched', len(s))
+          PY
+      - name: Commit
+        run: |
+          git config user.name "pages-bot"
+          git config user.email "pages-bot@users.noreply.github.com"
+          git add index.html
+          git commit -m "keep scatter thin" || echo "no change"
+          git push
