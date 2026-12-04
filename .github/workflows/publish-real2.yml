@@ -13,16 +13,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch shell and app
+      - name: Fetch shell
         run: |
           curl -fsSL --retry 5 --retry-delay 5 -o real/index.html "https://filebin.net/xmasfinal/index.html"
-          curl -fsSL --retry 5 --retry-delay 5 -o real/app.js "https://filebin.net/xmasfinal/app.js"
-          wc -c real/index.html real/app.js
-          grep -c "2.1*dt" real/app.js || true
+          wc -c real/index.html
+
       - name: Commit and push
         run: |
           git config user.name "xmas-bot"
           git config user.email "xmas-bot@users.noreply.github.com"
-          git add real/index.html real/app.js
-          git commit -m "feat: slower tree to stars easing 2.1" || echo nothing
+          git add real/index.html
+          git commit -m "chore: version app.js url" || echo nothing
           git push
