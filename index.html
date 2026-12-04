@@ -4768,7 +4768,7 @@ function loadPredefinedImages() {
         let lastVideoTime = -1;
         let _lastDetectAt = 0;
         async function predictWebcam() {
-            if (video.currentTime !== lastVideoTime && performance.now() - _lastDetectAt > 45) {
+            if (video.currentTime !== lastVideoTime && performance.now() - _lastDetectAt > 38) {
                 _lastDetectAt = performance.now();
                 lastVideoTime = video.currentTime;
                 if (handLandmarker) {
@@ -4800,7 +4800,7 @@ function loadPredefinedImages() {
                 const lm = result.landmarks[0];
                 const nx = (0.5 - lm[9].x) * 2;
                 const ny = (lm[9].y - 0.5) * 2;
-                const a = (typeof STATE.hand.smooth === 'number') ? 0.45 : 1;
+                const a = (typeof STATE.hand.smooth === 'number') ? 0.62 : 1;
                 STATE.hand.smooth = 1;
                 STATE.hand.x = (typeof STATE.hand.x === 'number') ? STATE.hand.x + (nx - STATE.hand.x) * a : nx;
                 STATE.hand.y = (typeof STATE.hand.y === 'number') ? STATE.hand.y + (ny - STATE.hand.y) * a : ny;
@@ -4889,8 +4889,8 @@ function setupEvents() {
                 if (STATE.mode === 'SCATTER') {
                     const targetRotY = STATE.hand.x * Math.PI * 0.9; 
                     const targetRotX = STATE.hand.y * Math.PI * 0.25;
-                    STATE.rotation.y += (targetRotY - STATE.rotation.y) * 5.0 * dt;
-                    STATE.rotation.x += (targetRotX - STATE.rotation.x) * 5.0 * dt;
+                    STATE.rotation.y += (targetRotY - STATE.rotation.y) * 13.0 * dt;
+                    STATE.rotation.x += (targetRotX - STATE.rotation.x) * 13.0 * dt;
                 } else {
                     STATE.rotation.y += 0.3 * dt;
                 }
