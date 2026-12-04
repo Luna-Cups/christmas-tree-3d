@@ -4400,7 +4400,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             camera.position.set(0, 2, CONFIG.camera.z); 
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
             renderer.toneMapping = THREE.ReinhardToneMapping; 
             renderer.toneMappingExposure = 1.35; 
             container.appendChild(renderer.domElement);
@@ -4432,7 +4432,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
 
         function setupPostProcessing() {
             const renderScene = new RenderPass(scene, camera);
-            const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+            const bloomPass = window.bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth * 0.5, window.innerHeight * 0.5), 1.5, 0.4, 0.85);
             bloomPass.threshold = 0.82; bloomPass.strength = 0.26; bloomPass.radius = 0.35;
             composer = new EffectComposer(renderer);
             composer.addPass(renderScene);
@@ -4500,6 +4500,11 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             snowSystem.geometry.attributes.position.needsUpdate = true;
         }
 
+        const _focusWorld = new THREE.Vector3(0, 2, 35);
+        const _focusLocal = new THREE.Vector3();
+        const _invMat = new THREE.Matrix4();
+        const _tmpScale = new THREE.Vector3();
+        let _invStamp = -1;
         class Particle {
             constructor(mesh, type, isDust = false) {
                 this.mesh = mesh; this.type = type; this.isDust = isDust;
@@ -4534,9 +4539,9 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
                 let target = (mode === 'SCATTER') ? this.posScatter : this.posTree;
                 if (mode === 'FOCUS') {
                     if (this.mesh === focusTargetMesh) {
-                        const desiredWorldPos = new THREE.Vector3(0, 2, 35);
-                        const invMatrix = new THREE.Matrix4().copy(mainGroup.matrixWorld).invert();
-                        target = desiredWorldPos.applyMatrix4(invMatrix);
+                        if (_invStamp !== clock.elapsedTime) { _invMat.copy(mainGroup.matrixWorld).invert(); _invStamp = clock.elapsedTime; }
+                        
+                        target = _focusLocal.copy(_focusWorld).applyMatrix4(_invMat);
                     } else target = this.posScatter;
                 }
                 const lerpSpeed = (mode === 'FOCUS' && this.mesh === focusTargetMesh) ? 5.0 : 2.0; 
@@ -4545,7 +4550,9 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
                     this.mesh.rotation.x += this.spinSpeed.x * dt;
                     this.mesh.rotation.y += this.spinSpeed.y * dt;
                     this.mesh.rotation.z += this.spinSpeed.z * dt; 
-                } else if (mode === 'TREE') {
+                }
+                if (this.type === 'PHOTO') this.mesh.lookAt(camera.position);
+                if (mode === 'TREE') {
                     if (this.type === 'PHOTO') {
                         // 照片像挂件一样贴在树上，并始终朝向镜头，保证能看清
                         this.mesh.lookAt(camera.position);
@@ -4564,7 +4571,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
                 else if (mode === 'FOCUS') {
                     if (this.mesh === focusTargetMesh) s = 4.5; else s = this.baseScale * 0.45; 
                 }
-                this.mesh.scale.lerp(new THREE.Vector3(s,s,s), 4*dt);
+                this.mesh.scale.lerp(_tmpScale.set(s, s, s), 4 * dt);
             }
         }
 
@@ -4747,8 +4754,10 @@ function loadPredefinedImages() {
 //   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
 // --> 
         let lastVideoTime = -1;
+        let _lastDetectAt = 0;
         async function predictWebcam() {
-            if (video.currentTime !== lastVideoTime) {
+            if (video.currentTime !== lastVideoTime && performance.now() - _lastDetectAt > 45) {
+                _lastDetectAt = performance.now();
                 lastVideoTime = video.currentTime;
                 if (handLandmarker) {
                     const result = handLandmarker.detectForVideo(video, performance.now());
@@ -4768,7 +4777,7 @@ function loadPredefinedImages() {
             STATE.photoIndex = idx;
             STATE.mode = 'FOCUS';
             STATE.focusTarget = photos[idx].mesh;
-            STATE.holdUntil = performance.now() + 1300;
+            STATE.holdUntil = performance.now() + 900;
             showMsg("第 " + (idx + 1) + " / " + n + " 张");
             return true;
         }
@@ -4777,31 +4786,44 @@ function loadPredefinedImages() {
             if (result.landmarks && result.landmarks.length > 0) {
                 STATE.hand.detected = true;
                 const lm = result.landmarks[0];
-                STATE.hand.x = (lm[9].x - 0.5) * 2;
-                STATE.hand.y = (lm[9].y - 0.5) * 2;
+                const nx = (lm[9].x - 0.5) * 2;
+                const ny = (lm[9].y - 0.5) * 2;
+                const a = (typeof STATE.hand.smooth === 'number') ? 0.45 : 1;
+                STATE.hand.smooth = 1;
+                STATE.hand.x = (typeof STATE.hand.x === 'number') ? STATE.hand.x + (nx - STATE.hand.x) * a : nx;
+                STATE.hand.y = (typeof STATE.hand.y === 'number') ? STATE.hand.y + (ny - STATE.hand.y) * a : ny;
                 const wrist = lm[0]; const middleMCP = lm[9];
                 const handSize = Math.hypot(middleMCP.x - wrist.x, middleMCP.y - wrist.y);
                 if (handSize < 0.02) return;
                 const tips = [lm[8], lm[12], lm[16], lm[20]];
                 let avgTipDist = 0; tips.forEach(t => { avgTipDist += Math.hypot(t.x - wrist.x, t.y - wrist.y); }); avgTipDist /= 4;
                 const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
-                const extensionRatio = avgTipDist / handSize;
+                let extensionRatio = avgTipDist / handSize;
                 const pinchRatio = pinchDist / handSize;
                 const now = performance.now();
                 const hold = STATE.holdUntil || 0;
 
-                // --- 捏一下：切到下一张 ---
-                const pinching = pinchRatio < 0.35;
-                if (pinching && !STATE.pinchActive && now >= hold) switchPhoto(1);
+                // 手势比例做平滑，避免阈值附近来回跳
+                if (typeof STATE.extSmooth === 'number') extensionRatio = STATE.extSmooth + (extensionRatio - STATE.extSmooth) * 0.4;
+                STATE.extSmooth = extensionRatio;
+
+                // --- 捏一下：切到下一张（带迟滞，避免抖） ---
+                const pinchOn = STATE.pinchActive ? 0.45 : 0.30;
+                const pinching = pinchRatio < pinchOn;
+                if (pinching && !STATE.pinchActive && now >= hold && now > (STATE.pinchCool || 0)) {
+                    if (switchPhoto(1)) STATE.pinchCool = now + 650;
+                }
                 STATE.pinchActive = pinching;
 
                 // --- 张开=散开，握拳=收拢；看大图时只认握拳 ---
                 if (now >= (STATE.holdUntil || 0)) {
                     if (STATE.mode === 'FOCUS') {
-                        if (extensionRatio < 1.30) { STATE.mode = 'TREE'; STATE.focusTarget = null; STATE.photoIndex = -1; }
-                    } else if (extensionRatio < 1.5) {
+                        if (extensionRatio < 1.28) { STATE.mode = 'TREE'; STATE.focusTarget = null; STATE.photoIndex = -1; }
+                    } else if (STATE.mode === 'SCATTER') {
+                        if (extensionRatio < 1.42) { STATE.mode = 'TREE'; STATE.focusTarget = null; }
+                    } else if (extensionRatio < 1.52) {
                         STATE.mode = 'TREE'; STATE.focusTarget = null;
-                    } else if (extensionRatio > 1.7) {
+                    } else if (extensionRatio > 1.66) {
                         STATE.mode = 'SCATTER'; STATE.focusTarget = null;
                     }
                 }
@@ -4820,6 +4842,7 @@ function setupEvents() {
                 camera.updateProjectionMatrix();
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 composer.setSize(window.innerWidth, window.innerHeight);
+                if (window.bloomPass) window.bloomPass.setSize(window.innerWidth * 0.5, window.innerHeight * 0.5);
             });
             document.getElementById('file-input').addEventListener('change', handleImageUpload);
             document.getElementById('folder-input').addEventListener('change', handleImageUpload);
@@ -4854,8 +4877,8 @@ function setupEvents() {
                 if (STATE.mode === 'SCATTER') {
                     const targetRotY = STATE.hand.x * Math.PI * 0.9; 
                     const targetRotX = STATE.hand.y * Math.PI * 0.25;
-                    STATE.rotation.y += (targetRotY - STATE.rotation.y) * 3.0 * dt;
-                    STATE.rotation.x += (targetRotX - STATE.rotation.x) * 3.0 * dt;
+                    STATE.rotation.y += (targetRotY - STATE.rotation.y) * 5.0 * dt;
+                    STATE.rotation.x += (targetRotX - STATE.rotation.x) * 5.0 * dt;
                 } else {
                     STATE.rotation.y += 0.3 * dt;
                 }
