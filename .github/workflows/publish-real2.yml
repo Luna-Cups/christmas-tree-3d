@@ -17,12 +17,12 @@ jobs:
         run: |
           curl -fsSL --retry 5 --retry-delay 5 -o real/index.html "https://filebin.net/xmasfinal/index.html"
           wc -c real/index.html
-          grep -c pinchSmooth real/index.html
+          grep -c pinA real/index.html
 
       - name: Commit and push
         run: |
           git config user.name "xmas-bot"
           git config user.email "xmas-bot@users.noreply.github.com"
           git add real/index.html
-          git commit -m "feat: forgiving pinch detection with hint" || echo nothing
+          git commit -m "feat: pinch accepts thumb-index or thumb-middle" || echo nothing
           git push
