@@ -4634,7 +4634,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             "uniform float uTime; uniform float uSizeScale; uniform float uExplode; uniform float uIntro;",
             "varying vec3 vColor; varying float vFade;",
             "void main() {",
-            "    if (aRand > 1.0 - uExplode * 0.92) { gl_Position = vec4(3.0, 3.0, 3.0, 1.0); gl_PointSize = 0.0; vColor = aColor; vFade = 0.0; return; }",
+            "    if (aRand > 1.0 - uExplode * 0.95) { gl_Position = vec4(3.0, 3.0, 3.0, 1.0); gl_PointSize = 0.0; vColor = aColor; vFade = 0.0; return; }",
             "    vColor = aColor;",
             "    float flick = 0.86 + 0.14 * sin(uTime * aSpeed + aPhase);",
             "    vec3 p = position;",
