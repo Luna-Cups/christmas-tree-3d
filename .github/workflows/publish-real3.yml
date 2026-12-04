@@ -1,0 +1,28 @@
+name: publish-real3
+
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-real3.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch shell
+        run: |
+          curl -fsSL --retry 6 --retry-delay 5 -o real/index.html "https://filebin.net/xmasnew/index.html"
+          wc -c real/index.html
+          grep -c "xm-focus" real/index.html || true
+
+      - name: Commit and push
+        run: |
+          git config user.name "xmas-bot"
+          git config user.email "xmas-bot@users.noreply.github.com"
+          git add real/index.html
+          git commit -m "feat: pinch focus view v30" || echo nothing
+          git push
