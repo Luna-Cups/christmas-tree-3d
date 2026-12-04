@@ -4597,10 +4597,10 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             const h = CONFIG.particles.treeHeight * 0.9;
             const bottomY = -h/2; const stepY = h / count; const loops = 3;
             photos.forEach((p, i) => {
-                const y = bottomY + stepY * i + stepY/2;
+                const y = bottomY + stepY * i + stepY/2 + (Math.random() - 0.5) * stepY * 0.55;
                 const normalizedH = (y + h/2) / CONFIG.particles.treeHeight; 
                 const r = Math.max(1.7, treeRadiusAt(y) + 1.15); 
-                const angle = normalizedH * Math.PI * 2 * loops + (Math.PI/4); 
+                const angle = i * 2.39996 + normalizedH * 1.9 + (Math.random() - 0.5) * 0.45; 
                 p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
             });
         }
@@ -4643,7 +4643,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             "    vec4 mv = modelViewMatrix * vec4(p, 1.0);",
             "    gl_Position = projectionMatrix * mv;",
             "    float depth = max(-mv.z, 0.1);",
-            "    gl_PointSize = aSize * uSizeScale * flick * (1.0 + uExplode * 0.3) / depth;",
+            "    gl_PointSize = aSize * uSizeScale * flick * (1.0 + uExplode * (1.1 + aSize * 7.0)) / depth;",
             "    vFade = flick;",
             "}"
         ].join("\n");
@@ -4663,7 +4663,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             "}"
         ].join("\n");
 
-        function xmPointMaterial(opacity) {
+        function xmPointMaterial(opacity, solid) {
             const u = {
                 uTime: { value: 0 }, uSizeScale: { value: 1500 }, uExplode: { value: 0 },
                 uOpacity: { value: opacity === undefined ? 1 : opacity }, uIntro: { value: 0 }
@@ -4672,7 +4672,8 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             XM.u.push(u);
             return new THREE.ShaderMaterial({
                 uniforms: u, vertexShader: XM_VS, fragmentShader: XM_FS,
-                transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+                transparent: true, depthWrite: false,
+                blending: solid ? THREE.NormalBlending : THREE.AdditiveBlending
             });
         }
 
@@ -4788,9 +4789,9 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             scene.add(p);
         }
 
-        function xmMakePointGeo(count, sizeMin, sizeMax, brightMin, brightMax, radiusFn, yFn) {
-            const PAL = [0xffd6e6, 0xffe7f0, 0xe8d2ff, 0xfff6cf, 0xffc9dd];
-            const WA = [0.34, 0.28, 0.18, 0.12, 0.08];
+        function xmMakePointGeo(count, sizeMin, sizeMax, brightMin, brightMax, radiusFn, palArr, wArr) {
+            const PAL = palArr || [0xffd6e6, 0xffe7f0, 0xe8d2ff, 0xfff6cf, 0xffc9dd, 0xff9ec4, 0xffd9a8, 0xbfa6ff, 0x9fe8ff];
+            const WA = wArr || [0.26, 0.22, 0.15, 0.10, 0.09, 0.08, 0.05, 0.03, 0.02];
             const pos = new Float32Array(count * 3), col = new Float32Array(count * 3);
             const siz = new Float32Array(count), pha = new Float32Array(count), spd = new Float32Array(count), rnd = new Float32Array(count);
             for (let i = 0; i < count; i++) {
@@ -4826,20 +4827,29 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             };
 
             // 针叶：细碎暗一点，铺满锥面
-            const needleGeo = xmMakePointGeo(14000, 0.05, 0.10, 0.32, 0.72, function () {
+            const needleGeo = xmMakePointGeo(30000, 0.055, 0.125, 0.85, 1.6, function () {
                 const yn = Math.pow(Math.random(), 0.72) * 0.985;
                 const tier = Math.round(yn * 40) / 40;
-                const rr = coneR(tier) * (0.45 + Math.pow(Math.random(), 0.32) * 0.57);
+                const rr = coneR(tier) * (0.18 + Math.pow(Math.random(), 0.45) * 0.84);
                 const a = Math.random() * Math.PI * 2;
                 return { x: Math.cos(a) * rr, y: -H / 2 + yn * H + (Math.random() - 0.5) * 0.25, z: Math.sin(a) * rr };
+            }, [0x6e2a4c, 0x4a2350, 0x22403a, 0x8c3159, 0x33294d], [0.30, 0.24, 0.20, 0.16, 0.10]);
+            grp.add(new THREE.Points(needleGeo, xmPointMaterial(0.92, true)));
+
+            // 体积雾核：大颗虚光点填实内部，少一点透视感
+            const coreGeo = xmMakePointGeo(900, 0.30, 0.75, 0.10, 0.30, function () {
+                const yn = Math.pow(Math.random(), 0.8) * 0.96;
+                const rr = coneR(yn) * (0.05 + Math.pow(Math.random(), 0.5) * 0.72);
+                const a = Math.random() * Math.PI * 2;
+                return { x: Math.cos(a) * rr, y: -H / 2 + yn * H, z: Math.sin(a) * rr };
             });
-            grp.add(new THREE.Points(needleGeo, xmPointMaterial(0.95)));
+            grp.add(new THREE.Points(coreGeo, xmPointMaterial(0.16)));
 
             // 光点：更大更亮，主体颜色
-            const glowGeo = xmMakePointGeo(9000, 0.09, 0.21, 0.85, 1.55, function () {
+            const glowGeo = xmMakePointGeo(13000, 0.08, 0.19, 0.85, 1.45, function () {
                 const yn = Math.pow(Math.random(), 0.66) * 0.99;
                 const tier = Math.round(yn * 40) / 40;
-                const rr = coneR(tier) * (0.5 + Math.pow(Math.random(), 0.3) * 0.55);
+                const rr = coneR(tier) * (0.22 + Math.pow(Math.random(), 0.42) * 0.80);
                 const a = Math.random() * Math.PI * 2;
                 return { x: Math.cos(a) * rr, y: -H / 2 + yn * H, z: Math.sin(a) * rr };
             });
