@@ -2474,7 +2474,7 @@ function makeState(reduced=false,{touchScene=false}={}){
   if(s.phase==='intro'){s.world=clamp(s.t/7.2);const k=clamp((s.t-3.2)/4);s.formation=k*k*(3-2*k);if(s.t>=7.35)ready()}
   if(s.phase==='flight'){s.sleigh=clamp(s.t/flightSeconds-.17,-.17,flightLimit);if(s.t>=flightSeconds*(flightLimit+.17)-1e-9){s.sleigh=flightLimit;go('snow')}}
   if(s.phase==='letter')s.reveal=clamp(s.t/.95);
-  s.open+=(s.target-s.open)*(1-Math.exp(-6.5*dt));if(Math.abs(s.open-s.target)<.0005)s.open=s.target;
+  s.open+=(s.target-s.open)*(1-Math.exp(-2.1*dt));if(Math.abs(s.open-s.target)<.0005)s.open=s.target;
  }});
 }
 
