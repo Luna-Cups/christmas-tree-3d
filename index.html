@@ -4798,7 +4798,7 @@ function loadPredefinedImages() {
             if (result.landmarks && result.landmarks.length > 0) {
                 STATE.hand.detected = true;
                 const lm = result.landmarks[0];
-                const nx = (lm[9].x - 0.5) * 2;
+                const nx = (0.5 - lm[9].x) * 2;
                 const ny = (lm[9].y - 0.5) * 2;
                 const a = (typeof STATE.hand.smooth === 'number') ? 0.45 : 1;
                 STATE.hand.smooth = 1;
