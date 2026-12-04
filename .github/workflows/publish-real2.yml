@@ -13,15 +13,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch shell
+      - name: Fetch shell and app
         run: |
           curl -fsSL --retry 5 --retry-delay 5 -o real/index.html "https://filebin.net/xmasfinal/index.html"
-          wc -c real/index.html
+          curl -fsSL --retry 5 --retry-delay 5 -o real/app.js "https://filebin.net/xmasfinal/app.js"
+          wc -c real/index.html real/app.js
 
       - name: Commit and push
         run: |
           git config user.name "xmas-bot"
           git config user.email "xmas-bot@users.noreply.github.com"
-          git add real/index.html
-          git commit -m "chore: version app.js url" || echo nothing
+          git add real/index.html real/app.js
+          git commit -m "fix: keep morph animation when reduced motion is on" || echo nothing
           git push
