@@ -4277,7 +4277,7 @@ function launch(){
    else if(s.open===0&&act.pulled<0&&act.orbitalTime>0){rolloverShowcase();act.orbitalTime=0;}
    const before=act.orbitalTime;
    if(live&&act.tick(dt,touchScene?dt:elapsed)){manualZoom=launchZoom=1;s.flight(seq.flightEnd?.());seq.resetTrace?.();}
-   if(live&&animatedOrbit)orbitPhase+=act.pulled>=0?act.yawSpeed()*dt:orbitAt(act.orbitalTime).angle-orbitAt(before).angle;
+   if(live&&animatedOrbit&&s.open<=0.3)orbitPhase+=act.pulled>=0?act.yawSpeed()*dt:orbitAt(act.orbitalTime).angle-orbitAt(before).angle;
   }
   // Quiet assembled-tree turn only. Hold the attained angle across
   // dispersion, so nothing snaps and the independent photo clock is untouched.
