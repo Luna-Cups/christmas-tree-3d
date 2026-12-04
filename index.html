@@ -4797,13 +4797,21 @@ function loadPredefinedImages() {
         function processGestures(result) {
             if (result.landmarks && result.landmarks.length > 0) {
                 STATE.hand.detected = true;
+                STATE.hand.lastSeen = performance.now();
                 const lm = result.landmarks[0];
-                const nx = (0.5 - lm[9].x) * 2;
-                const ny = (lm[9].y - 0.5) * 2;
-                const a = (typeof STATE.hand.smooth === 'number') ? 0.62 : 1;
-                STATE.hand.smooth = 1;
-                STATE.hand.x = (typeof STATE.hand.x === 'number') ? STATE.hand.x + (nx - STATE.hand.x) * a : nx;
-                STATE.hand.y = (typeof STATE.hand.y === 'number') ? STATE.hand.y + (ny - STATE.hand.y) * a : ny;
+                const rawX = (0.5 - lm[9].x) * 2;
+                const rawY = (0.5 - lm[9].y) * 2;
+                if (typeof STATE.hand.x === 'number') {
+                    const dx = rawX - STATE.hand.x;
+                    const dy = rawY - STATE.hand.y;
+                    const kx = Math.abs(dx) < 0.05 ? 0.16 : 0.62;
+                    const ky = Math.abs(dy) < 0.05 ? 0.16 : 0.62;
+                    STATE.hand.x += dx * kx;
+                    STATE.hand.y += dy * ky;
+                } else {
+                    STATE.hand.x = rawX;
+                    STATE.hand.y = rawY;
+                }
                 const wrist = lm[0]; const middleMCP = lm[9];
                 const handSize = Math.hypot(middleMCP.x - wrist.x, middleMCP.y - wrist.y);
                 if (handSize < 0.02) return;
@@ -4827,16 +4835,26 @@ function loadPredefinedImages() {
                 }
                 STATE.pinchActive = pinching;
 
-                // --- 张开=散开，握拳=收拢；看大图时只认握拳 ---
+                // --- 张开=散开，握拳=收拢；看大图时只认握拳（需保持一小会儿才切换，防抖） ---
                 if (now >= (STATE.holdUntil || 0)) {
+                    let want = null;
                     if (STATE.mode === 'FOCUS') {
-                        if (extensionRatio < 1.28) { STATE.mode = 'TREE'; STATE.focusTarget = null; STATE.photoIndex = -1; }
-                    } else if (STATE.mode === 'SCATTER') {
-                        if (extensionRatio < 1.42) { STATE.mode = 'TREE'; STATE.focusTarget = null; }
-                    } else if (extensionRatio < 1.52) {
-                        STATE.mode = 'TREE'; STATE.focusTarget = null;
-                    } else if (extensionRatio > 1.66) {
-                        STATE.mode = 'SCATTER'; STATE.focusTarget = null;
+                        if (extensionRatio < 1.28) want = 'TREE';
+                    } else if (extensionRatio > 1.75) {
+                        want = 'SCATTER';
+                    } else if (extensionRatio < 1.42) {
+                        want = 'TREE';
+                    }
+                    if (want && want !== STATE.mode) {
+                        if (STATE.pendingMode !== want) { STATE.pendingMode = want; STATE.pendingSince = now; }
+                        else if (now - STATE.pendingSince > 170) {
+                            STATE.mode = want;
+                            STATE.focusTarget = null;
+                            STATE.pendingMode = null;
+                            if (want === 'TREE') STATE.photoIndex = -1;
+                        }
+                    } else {
+                        STATE.pendingMode = null;
                     }
                 }
 
@@ -4885,7 +4903,7 @@ function setupEvents() {
         function animate() {
             requestAnimationFrame(animate);
             const dt = clock.getDelta();
-            if (STATE.hand.detected) {
+            if (STATE.hand.detected || (performance.now() - (STATE.hand.lastSeen || 0) < 600)) {
                 if (STATE.mode === 'SCATTER') {
                     const targetRotY = STATE.hand.x * Math.PI * 0.9; 
                     const targetRotX = STATE.hand.y * Math.PI * 0.25;
