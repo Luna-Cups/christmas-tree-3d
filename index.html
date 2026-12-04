@@ -275,10 +275,21 @@
 #w-thumbs .w-thumb{position:relative;padding-top:100%;border:1px solid rgba(212,175,55,.45);overflow:hidden;background:#0c1420;}
 #w-thumbs .w-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
 #w-count{font-size:12px;color:rgba(233,216,160,.65);margin-bottom:22px;letter-spacing:1px;}
-#w-enter{width:100%;cursor:pointer;background:linear-gradient(180deg,rgba(212,175,55,.28),rgba(212,175,55,.12));
+#w-step2{display:none;}
+#welcome textarea,#welcome input[type=text]{width:100%;box-sizing:border-box;background:rgba(0,0,0,.45);
+  border:1px solid rgba(212,175,55,.35);color:#f4e9c8;font-size:13px;padding:11px;margin-bottom:10px;
+  font-family:inherit;outline:none;letter-spacing:1px;border-radius:0;}
+#welcome textarea{height:104px;resize:none;line-height:1.8;}
+#welcome textarea:focus,#welcome input[type=text]:focus{border-color:rgba(212,175,55,.75);}
+#welcome textarea::placeholder,#welcome input[type=text]::placeholder{color:rgba(233,216,160,.32);}
+#w-next,#w-enter{width:100%;cursor:pointer;background:linear-gradient(180deg,rgba(212,175,55,.28),rgba(212,175,55,.12));
   border:1px solid rgba(212,175,55,.7);color:#ffe9a8;padding:14px 0;font-size:15px;letter-spacing:4px;
-  font-family:inherit;transition:all .3s;}
-#w-enter:hover{background:linear-gradient(180deg,rgba(212,175,55,.45),rgba(212,175,55,.2));box-shadow:0 0 22px rgba(255,190,80,.25);}
+  font-family:inherit;transition:all .3s;margin-top:4px;}
+#w-next:hover,#w-enter:hover{background:linear-gradient(180deg,rgba(212,175,55,.45),rgba(212,175,55,.2));box-shadow:0 0 22px rgba(255,190,80,.25);}
+#w-back{margin-top:14px;font-size:12px;color:rgba(233,216,160,.5);cursor:pointer;letter-spacing:1px;}
+#w-back:hover{color:rgba(233,216,160,.85);}
+#w-skip2{margin-top:10px;font-size:12px;color:rgba(233,216,160,.38);cursor:pointer;letter-spacing:1px;}
+#w-skip2:hover{color:rgba(233,216,160,.75);}
 #w-skip{margin-top:16px;font-size:12px;color:rgba(233,216,160,.45);cursor:pointer;letter-spacing:1px;}
 #w-skip:hover{color:rgba(233,216,160,.8);}
 #guide-fab{position:absolute;right:20px;bottom:28px;z-index:25;pointer-events:auto;cursor:pointer;
@@ -4911,15 +4922,27 @@ function setupEvents() {
     <div class="w-inner">
         <div class="w-kicker">A LITTLE CHRISTMAS WISH</div>
         <h2 class="w-title">圣诞快乐</h2>
-        <p class="w-sub">先挑几张照片，我帮你挂到圣诞树上</p>
-        <label class="w-pick">
-            <span>📷</span> 选择照片（可多选，也能反复添加）
-            <input type="file" id="welcome-input" accept="image/*" multiple>
-        </label>
-        <div id="w-thumbs"></div>
-        <div id="w-count">还没有选照片，也可以直接进树</div>
-        <button id="w-enter">进入圣诞树</button>
-        <div id="w-skip">不挂照片，直接看树</div>
+
+        <div id="w-step1">
+            <p class="w-sub">先挑几张照片，我帮你挂到圣诞树上</p>
+            <label class="w-pick">
+                <span>📷</span> 选择照片（可多选，也能反复添加）
+                <input type="file" id="welcome-input" accept="image/*" multiple>
+            </label>
+            <div id="w-thumbs"></div>
+            <div id="w-count">还没有选照片，也可以直接进树</div>
+            <button id="w-next">下一步：写一句话</button>
+            <div id="w-skip">不挂照片，直接看树</div>
+        </div>
+
+        <div id="w-step2">
+            <p class="w-sub">想留下什么祝福？写给看到这棵树的人</p>
+            <textarea id="w-wish" maxlength="80" placeholder="例：圣诞快乐，愿你的每个愿望都被点亮"></textarea>
+            <input id="w-sign" type="text" maxlength="12" placeholder="署名（可留空）">
+            <button id="w-enter">进入圣诞树</button>
+            <div id="w-back">← 返回选照片</div>
+            <div id="w-skip2">不写祝福，直接进树</div>
+        </div>
     </div>
 </div>
 
@@ -5054,7 +5077,13 @@ function setupEvents() {
     setTimeout(function(){ m.style.display = 'none'; }, 3600);
   }
 
-  function go(){
+  function go(withWish){
+    var w = document.getElementById('w-wish').value.trim();
+    var s = document.getElementById('w-sign').value.trim();
+    if (withWish !== false && w) {
+      var hash = 'w=' + encodeURIComponent(w) + (s ? '&s=' + encodeURIComponent(s) : '');
+      if (location.hash.replace(/^#/, '') !== hash) location.hash = hash;
+    }
     box.style.opacity = 0;
     setTimeout(function(){ box.style.display = 'none'; }, 600);
     if (!picked.length) return;
@@ -5070,8 +5099,27 @@ function setupEvents() {
     tryIngest(15);
   }
 
-  document.getElementById('w-enter').addEventListener('click', go);
-  document.getElementById('w-skip').addEventListener('click', go);
+  function toStep2(){
+    document.getElementById('w-step1').style.display = 'none';
+    document.getElementById('w-step2').style.display = 'block';
+  }
+  function toStep1(){
+    document.getElementById('w-step2').style.display = 'none';
+    document.getElementById('w-step1').style.display = 'block';
+  }
+
+  // 打开带祝福的链接时，先把文案填进去
+  (function prefill(){
+    var q = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (q.get('w')) document.getElementById('w-wish').value = q.get('w');
+    if (q.get('s')) document.getElementById('w-sign').value = q.get('s');
+  })();
+
+  document.getElementById('w-next').addEventListener('click', toStep2);
+  document.getElementById('w-back').addEventListener('click', toStep1);
+  document.getElementById('w-enter').addEventListener('click', function(){ go(true); });
+  document.getElementById('w-skip2').addEventListener('click', function(){ go(true); });
+  document.getElementById('w-skip').addEventListener('click', function(){ go(false); });
 
   // 手势说明
   var gfab = document.getElementById('guide-fab');
