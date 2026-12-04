@@ -1,0 +1,28 @@
+name: publish-shell39
+
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-shell39.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch shell
+        run: |
+          curl -fsSL --retry 6 --retry-delay 5 -o real/index.html "https://filebin.net/xmasshell39abc/index.html"
+          wc -c real/index.html
+          grep -c "fStarted" real/index.html
+
+      - name: Commit and push
+        run: |
+          git config user.name "xmas-bot"
+          git config user.email "xmas-bot@users.noreply.github.com"
+          git add real/index.html
+          git commit -m "feat: open palm closes the enlarged photo, next pinch shows the next one" || echo nothing
+          git push
