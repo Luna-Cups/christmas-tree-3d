@@ -1,0 +1,45 @@
+name: patch-shell-hand
+
+on:
+  push:
+    paths:
+      - '.github/workflows/patch-shell-hand.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch shell
+        run: |
+          python3 - <<'PY'
+          import base64
+          B1="ICAgIC8vIOaJi+W3puWPs+enu+WKqCDihpIg55S76Z2i6Lef552A6LWw77yI5pWj5byA5ZCO55Sf5pWI77yb6Ieq5Yqo546v57uV5bey5YGc77yM5peL6L2s5p2D5Lqk57uZ5omL77yJCiAgICB2YXIgcTA9d2luZG93LndpbnRlclFBLCBncnA9Z2V0VHJlZUdyb3VwKCk7CiAgICBpZihncnAgJiYgcTAgJiYgcTAucyAmJiBxMC5zLm9wZW4+MC4zNSAmJiAhKHdpbmRvdy5fX3htRm9jdXMmJndpbmRvdy5fX3htRm9jdXMuaXNPcGVuKCkpKXsKICAgICAgdmFyIHV4ID0gTWF0aC5tYXgoLTEsTWF0aC5taW4oMSwobG1bOV0ueC0wLjUpKjIuMikpOwogICAgICB2YXIgcGFuVGFyZ2V0ID0gdXgqMS44OyAgICAgICAgLy8gNzAlIOaoquWQkeW5s+enu++8muaJi+W+gOW3piDihpIg55S76Z2i5b6A5bemCiAgICAgIHZhciByb3RUYXJnZXQgPSAtdXgqMC4zMDsgICAgICAvLyAzMCUg6L2s6Lqr77ya5YGa5Ye657uV6L+H5Y6755qE56uL5L2T5oSfCiAgICAgIHBhbkFwcGxpZWQgKz0gKHBhblRhcmdldC1wYW5BcHBsaWVkKSowLjEyOwogICAgICB5YXdBcHBsaWVkICs9IChyb3RUYXJnZXQteWF3QXBwbGllZCkqMC4xMjsKICAgICAgbGFzdEhhbmRBdCA9IG5vdzsKICAgIH0K"
+          B2="ICAvLyDllK/kuIDnmoTlhpnlhaXogIXvvJrmr4/luKfmioogcGFuL3lhd++8iOWQq+aXoOaJi+aXtueahOaegeaFoua8guenu++8ieWGmeWIsOagkee7hOS4igogIChmdW5jdGlvbiB2aWV3TG9vcCgpewogICAgcmVxdWVzdEFuaW1hdGlvbkZyYW1lKHZpZXdMb29wKTsKICAgIHZhciBxPXdpbmRvdy53aW50ZXJRQSwgZz1nZXRUcmVlR3JvdXAoKTsKICAgIGlmKCFnfHwhcXx8IXEucykgcmV0dXJuOwogICAgdmFyIG9wZW49cS5zLm9wZW47CiAgICBpZihvcGVuPjAuMzUpewogICAgICBpZihsYXN0SGFuZEF0ICYmIHBlcmZvcm1hbmNlLm5vdygpLWxhc3RIYW5kQXQ+MjgwMCl7IGRyaWZ0QW5nbGUgKz0gMC4wMDA0NTsgfQogICAgICBpZihNYXRoLmFicyhwYW5BcHBsaWVkKT4wLjAwMyl7IGcucG9zaXRpb24ueD1wYW5BcHBsaWVkOyB9IGVsc2UgaWYoZy5wb3NpdGlvbi54IT09MCl7IGcucG9zaXRpb24ueD0wOyB9CiAgICAgIHZhciByeT1kcmlmdEFuZ2xlK3lhd0FwcGxpZWQ7CiAgICAgIGlmKE1hdGguYWJzKHJ5KT4wLjAwM3x8Zy5yb3RhdGlvbi55IT09MCl7IGcucm90YXRpb24ueT1yeTsgfQogICAgfWVsc2V7CiAgICAgIGlmKGRyaWZ0QW5nbGUhPT0wfHxwYW5BcHBsaWVkIT09MHx8eWF3QXBwbGllZCE9PTApewogICAgICAgIGRyaWZ0QW5nbGUqPTAuOTsgcGFuQXBwbGllZCo9MC45OyB5YXdBcHBsaWVkKj0wLjk7CiAgICAgICAgaWYoTWF0aC5hYnMoZHJpZnRBbmdsZSk8MC4wMDIpIGRyaWZ0QW5nbGU9MDsKICAgICAgICBpZihNYXRoLmFicyhwYW5BcHBsaWVkKTwwLjAwMikgcGFuQXBwbGllZD0wOwogICAgICAgIGlmKE1hdGguYWJzKHlhd0FwcGxpZWQpPDAuMDAyKSB5YXdBcHBsaWVkPTA7CiAgICAgICAgZy5wb3NpdGlvbi54PXBhbkFwcGxpZWQ7IGcucm90YXRpb24ueT1kcmlmdEFuZ2xlK3lhd0FwcGxpZWQ7CiAgICAgIH0KICAgIH0KICB9KSgpOwo="
+          p='real/index.html'
+          h=open(p,encoding='utf-8').read()
+          new=base64.b64decode(B1).decode('utf-8')
+          loop=base64.b64decode(B2).decode('utf-8')
+          h=h.replace('@647100272c46faf1c940f1e1927995aaf2a5e65c/real/app.js?v=32','@563b9f8acb99abbbebbe42ef62fb645d6ef39c82/real/app.js?v=34')
+          h=h.replace('var treeGrp=null, yawApplied=0, panApplied=0;','var treeGrp=null, yawApplied=0, panApplied=0, lastHandAt=0, driftAngle=0;')
+          a=h.index('    // 手左右移动')
+          b=h.index('    extSmooth = (extSmooth===null)')
+          h=h[:a]+new+h[b:]
+          c=h.index('  // 自检用')
+          h=h[:c]+loop+h[c:]
+          open(p,'w',encoding='utf-8').write(h)
+          print('ok',len(h))
+          PY
+          grep -c "driftAngle" real/index.html
+          grep -c "v=34" real/index.html
+
+      - name: Commit and push
+        run: |
+          git config user.name "xmas-bot"
+          git config user.email "xmas-bot@users.noreply.github.com"
+          git add real/index.html
+          git commit -m "feat: hand-driven pan + turn, auto-orbit frozen in scattered state" || echo nothing
+          git push
