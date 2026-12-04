@@ -1,0 +1,29 @@
+name: publish-real
+
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-real.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch page
+        run: |
+          mkdir -p real
+          curl -fsSL --retry 5 --retry-delay 5 -o real/index.html "https://filebin.net/xmasreal6/real-tree.html"
+          ls -l real/index.html
+          head -c 40 real/index.html
+          echo
+      - name: Commit and push
+        run: |
+          git config user.name "xmas-bot"
+          git config user.email "xmas-bot@users.noreply.github.com"
+          git add real/index.html
+          git commit -m "feat: publish /real/ realistic winter tree page"
+          git push
