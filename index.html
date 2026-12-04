@@ -4597,10 +4597,13 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             const h = CONFIG.particles.treeHeight * 0.9;
             const bottomY = -h/2; const stepY = h / count; const loops = 3;
             photos.forEach((p, i) => {
-                const y = bottomY + stepY * i + stepY/2 + (Math.random() - 0.5) * stepY * 0.55;
+                const _fy = (i * 0.6180339887) % 1;
+                const y = bottomY + (0.12 + _fy * 0.80) * h;
                 const normalizedH = (y + h/2) / CONFIG.particles.treeHeight; 
-                const r = Math.max(1.7, treeRadiusAt(y) + 1.15); 
-                const angle = i * 2.39996 + normalizedH * 1.9 + (Math.random() - 0.5) * 0.45; 
+                const _jr = 1.0 + (Math.abs(Math.sin(i * 12.9898)) % 1) * 1.3;
+  const r = Math.max(1.8, (window.__xmasTreeRadius ? window.__xmasTreeRadius(y) : 2.0) * 1.03 + _jr); 
+                const _ja = Math.sin(i * 91.7) * 0.5 + 0.5;
+                const angle = i * 2.39996 + (_ja - 0.5) * 1.1; 
                 p.posTree.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
             });
         }
@@ -4827,7 +4830,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             };
 
             // 针叶：细碎暗一点，铺满锥面
-            const needleGeo = xmMakePointGeo(30000, 0.055, 0.125, 0.85, 1.6, function () {
+            const needleGeo = xmMakePointGeo(17000, 0.055, 0.125, 0.85, 1.6, function () {
                 const yn = Math.pow(Math.random(), 0.72) * 0.985;
                 const tier = Math.round(yn * 40) / 40;
                 const rr = coneR(tier) * (0.18 + Math.pow(Math.random(), 0.45) * 0.84);
@@ -4837,16 +4840,16 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             grp.add(new THREE.Points(needleGeo, xmPointMaterial(0.92, true)));
 
             // 体积雾核：大颗虚光点填实内部，少一点透视感
-            const coreGeo = xmMakePointGeo(900, 0.30, 0.75, 0.10, 0.30, function () {
+            const coreGeo = xmMakePointGeo(450, 0.30, 0.75, 0.10, 0.30, function () {
                 const yn = Math.pow(Math.random(), 0.8) * 0.96;
                 const rr = coneR(yn) * (0.05 + Math.pow(Math.random(), 0.5) * 0.72);
                 const a = Math.random() * Math.PI * 2;
                 return { x: Math.cos(a) * rr, y: -H / 2 + yn * H, z: Math.sin(a) * rr };
             });
-            grp.add(new THREE.Points(coreGeo, xmPointMaterial(0.16)));
+            grp.add(new THREE.Points(coreGeo, xmPointMaterial(0.10)));
 
             // 光点：更大更亮，主体颜色
-            const glowGeo = xmMakePointGeo(13000, 0.08, 0.19, 0.85, 1.45, function () {
+            const glowGeo = xmMakePointGeo(7500, 0.08, 0.19, 0.85, 1.45, function () {
                 const yn = Math.pow(Math.random(), 0.66) * 0.99;
                 const tier = Math.round(yn * 40) / 40;
                 const rr = coneR(tier) * (0.22 + Math.pow(Math.random(), 0.42) * 0.80);
