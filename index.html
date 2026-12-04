@@ -4402,7 +4402,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.toneMapping = THREE.ReinhardToneMapping; 
-            renderer.toneMappingExposure = 2.2; 
+            renderer.toneMappingExposure = 1.35; 
             container.appendChild(renderer.domElement);
             mainGroup = new THREE.Group();
             scene.add(mainGroup);
@@ -4433,7 +4433,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
         function setupPostProcessing() {
             const renderScene = new RenderPass(scene, camera);
             const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
-            bloomPass.threshold = 0.65; bloomPass.strength = 0.5; bloomPass.radius = 0.4;
+            bloomPass.threshold = 0.82; bloomPass.strength = 0.26; bloomPass.radius = 0.35;
             composer = new EffectComposer(renderer);
             composer.addPass(renderScene);
             composer.addPass(bloomPass);
@@ -4562,7 +4562,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
                     if (mode === 'TREE') s = 0; 
                 } else if (mode === 'SCATTER' && this.type === 'PHOTO') s = this.baseScale * 2.5; 
                 else if (mode === 'FOCUS') {
-                    if (this.mesh === focusTargetMesh) s = 4.5; else s = this.baseScale * 0.8; 
+                    if (this.mesh === focusTargetMesh) s = 4.5; else s = this.baseScale * 0.45; 
                 }
                 this.mesh.scale.lerp(new THREE.Vector3(s,s,s), 4*dt);
             }
@@ -4795,16 +4795,6 @@ function loadPredefinedImages() {
                 if (pinching && !STATE.pinchActive && now >= hold) switchPhoto(1);
                 STATE.pinchActive = pinching;
 
-                // --- 左右挥手：右挥=上一张，左挥=下一张 ---
-                if (!STATE.swipe) STATE.swipe = { sx: lm[9].x, st: now, cool: 0 };
-                const sw = STATE.swipe;
-                if (now - sw.st > 420) { sw.sx = lm[9].x; sw.st = now; }
-                if (now >= hold && now > sw.cool && now - sw.st > 130) {
-                    const dx = lm[9].x - sw.sx;
-                    if (dx > 0.20) { if (switchPhoto(1)) { sw.cool = now + 900; sw.sx = lm[9].x; sw.st = now; } }
-                    else if (dx < -0.20) { if (switchPhoto(-1)) { sw.cool = now + 900; sw.sx = lm[9].x; sw.st = now; } }
-                }
-
                 // --- 张开=散开，握拳=收拢；看大图时只认握拳 ---
                 if (now >= (STATE.holdUntil || 0)) {
                     if (STATE.mode === 'FOCUS') {
@@ -4821,7 +4811,6 @@ function loadPredefinedImages() {
                 debugInfo.innerText = "已识别手势 · " + modeName + extra;
             } else {
                 STATE.hand.detected = false;
-                if (STATE.swipe) { STATE.swipe.st = 0; STATE.swipe.sx = 0; }
             }
         }
 
@@ -4916,9 +4905,7 @@ function setupEvents() {
     <div class="g-title">手势怎么用</div>
     <div class="g-row"><span>🖐</span>张开手掌，圣诞树跟着张开</div>
     <div class="g-row"><span>✊</span>握起手掌，圣诞树收拢</div>
-    <div class="g-row"><span>👈</span>手向左挥，看下一张照片</div>
-    <div class="g-row"><span>👉</span>手向右挥，看上一张照片</div>
-    <div class="g-row"><span>🤏</span>捏一下，也能切换下一张</div>
+    <div class="g-row"><span>🤏</span>捏一下，切换下一张照片</div>
     <div class="g-tip">看大图时握拳，就回到圣诞树</div>
 </div>
 
