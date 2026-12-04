@@ -263,11 +263,35 @@ body:has(#welcome[open]:not([data-opening])) :is(#mast,#controls,#bell-pull,#orb
   var btn=document.getElementById('xm-g-btn'), st=document.getElementById('xm-g-status'), vid=document.getElementById('xm-g-cam');
   var landmarker=null, running=false, starting=false, lastVideoTime=-1, lastAt=0, extSmooth=null, want=-1, lastMode=-1;
   function status(t){ st.textContent=t; st.style.display=t?'block':'none'; }
+  // 渐变动画：把 target 从当前值平滑推到目标值，让“树→星点”有中间过程
+  var tw={active:false,from:0,to:0,t0:0,dur:2000,raf:0};
+  function tickTw(){
+    tw.raf=1;
+    requestAnimationFrame(function(){
+      var q=window.winterQA;
+      if(tw.active&&q&&q.s){
+        var p=Math.min(1,(performance.now()-tw.t0)/tw.dur);
+        var e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+        q.s.target=tw.from+(tw.to-tw.from)*e;
+        if(p>=1){ q.s.target=tw.to; tw.active=false; }
+      }
+      if(tw.active){ tickTw(); } else { tw.raf=0; }
+    });
+  }
+  function morph(v,dur){
+    var q=window.winterQA;
+    if(!q||!q.s){ return; }
+    if(q.s.phase==='intro'){ try{ q.s.ready(); }catch(e){} }
+    tw.from=q.s.target; tw.to=v; tw.t0=performance.now(); tw.dur=dur||2000;
+    if(Math.abs(tw.to-tw.from)<0.001){ q.s.target=tw.to; tw.active=false; return; }
+    tw.active=true; if(!tw.raf){ tickTw(); }
+  }
+  window.__xmMorph=morph;
   function apply(v){
     var q=window.winterQA;
     if(!q||!q.s||q.s.phase!=='tree'){ return; }
     if(want===v){ return; }
-    want=v; q.s.jump(v?1:0);
+    want=v; morph(v,2000);
   }
   function loop(){
     requestAnimationFrame(loop);
@@ -489,8 +513,10 @@ body:has(#welcome[open]:not([data-opening])) :is(#mast,#controls,#bell-pull,#orb
     var pill=$('xm-toggle');
     tap(pill, function(){
       whenScene(function(){
-        try{ window.winterQA.s.toggle(); }catch(e){}
-        pill.textContent = (window.winterQA.s.target<0.5) ? '散开' : '收拢';
+        var to = (window.winterQA.s.target<0.5) ? 1 : 0;
+        if(window.__xmMorph){ window.__xmMorph(to,2000); }
+        else { try{ window.winterQA.s.toggle(); }catch(e){} }
+        setTimeout(function(){ pill.textContent = (to>0.5) ? '收拢' : '散开'; },60);
       });
     });
     var mute=$('xm-mute');
