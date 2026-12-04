@@ -501,6 +501,13 @@ body:has(#welcome[open]:not([data-opening])) :is(#mast,#controls,#bell-pull,#orb
       mute.setAttribute('data-off', off?'0':'1');
     });
     renderThumbs();
+    var gb=$('xm-g-btn');
+    function startGesture(){
+      if(window.__xmGestureStart){ window.__xmGestureStart(); return; }
+      setTimeout(function(){ if(window.__xmGestureStart){ window.__xmGestureStart(); } }, 800);
+    }
+    tap(gb, startGesture);
+    if(gb){ gb.addEventListener('click', function(e){ e.stopPropagation(); startGesture(); }); }
   }
 
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', bind);
