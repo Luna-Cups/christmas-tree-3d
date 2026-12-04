@@ -259,6 +259,40 @@
             text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
         }
     
+#welcome{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(120% 80% at 50% 10%,#12203a 0%,#0a1220 45%,#050a12 100%);
+  transition:opacity .55s ease;overflow:auto;padding:24px 18px;box-sizing:border-box;}
+#welcome .w-inner{width:100%;max-width:420px;text-align:center;}
+#welcome .w-kicker{font-size:10px;letter-spacing:4px;color:rgba(212,175,55,.55);margin-bottom:14px;}
+#welcome .w-title{font-family:'Cinzel','Songti SC','STSong','SimSun',serif;font-size:34px;letter-spacing:8px;
+  color:#f3d98b;margin:0 0 10px;font-weight:400;text-shadow:0 0 24px rgba(255,190,80,.35);}
+#welcome .w-sub{font-size:13px;color:rgba(233,216,160,.7);margin:0 0 26px;letter-spacing:1px;}
+#welcome .w-pick{display:block;cursor:pointer;border:1px solid rgba(212,175,55,.45);color:#e8cf84;
+  padding:15px 10px;font-size:13px;letter-spacing:1px;background:rgba(212,175,55,.08);transition:all .3s;}
+#welcome .w-pick:hover{background:rgba(212,175,55,.18);}
+#welcome .w-pick input{display:none;}
+#w-thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:16px 0 8px;}
+#w-thumbs .w-thumb{position:relative;padding-top:100%;border:1px solid rgba(212,175,55,.45);overflow:hidden;background:#0c1420;}
+#w-thumbs .w-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+#w-count{font-size:12px;color:rgba(233,216,160,.65);margin-bottom:22px;letter-spacing:1px;}
+#w-enter{width:100%;cursor:pointer;background:linear-gradient(180deg,rgba(212,175,55,.28),rgba(212,175,55,.12));
+  border:1px solid rgba(212,175,55,.7);color:#ffe9a8;padding:14px 0;font-size:15px;letter-spacing:4px;
+  font-family:inherit;transition:all .3s;}
+#w-enter:hover{background:linear-gradient(180deg,rgba(212,175,55,.45),rgba(212,175,55,.2));box-shadow:0 0 22px rgba(255,190,80,.25);}
+#w-skip{margin-top:16px;font-size:12px;color:rgba(233,216,160,.45);cursor:pointer;letter-spacing:1px;}
+#w-skip:hover{color:rgba(233,216,160,.8);}
+#guide-fab{position:absolute;right:20px;bottom:28px;z-index:25;pointer-events:auto;cursor:pointer;
+  background:rgba(20,20,20,.6);border:1px solid rgba(212,175,55,.4);color:#d4af37;padding:9px 14px;
+  font-size:12px;letter-spacing:1px;backdrop-filter:blur(5px);transition:all .3s;}
+#guide-fab:hover{background:rgba(212,175,55,.15);}
+#guide-box{position:fixed;right:20px;bottom:78px;z-index:26;width:250px;display:none;
+  background:rgba(8,12,20,.94);border:1px solid rgba(212,175,55,.35);padding:14px;
+  color:#e8d48b;font-size:12px;backdrop-filter:blur(8px);box-shadow:0 10px 40px rgba(0,0,0,.6);}
+#guide-box .g-title{font-size:12px;letter-spacing:2px;color:#f0d68a;margin-bottom:10px;}
+#guide-box .g-row{display:flex;gap:8px;line-height:1.9;color:rgba(233,216,160,.85);}
+#guide-box .g-row span{width:18px;text-align:center;flex:none;}
+#guide-box .g-tip{margin-top:8px;padding-top:8px;border-top:1px solid rgba(212,175,55,.18);
+  font-size:11px;color:rgba(160,180,190,.85);}
 #share-fab{position:absolute;left:20px;bottom:28px;z-index:25;pointer-events:auto;cursor:pointer;
   background:rgba(20,20,20,.6);border:1px solid rgba(212,175,55,.4);color:#d4af37;padding:9px 14px;
   font-size:12px;letter-spacing:1px;backdrop-filter:blur(5px);transition:all .3s;}
@@ -4628,29 +4662,35 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             updatePhotoLayout();
         }
 
-        function handleImageUpload(e) {
-            const files = e.target.files;
-            if(!files.length) return;
-            Array.from(files).forEach(f => {
-                if (!f.type.startsWith('image/')) return;
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    new THREE.TextureLoader().load(ev.target.result, (t) => {
-                        t.colorSpace = THREE.SRGBColorSpace;
-                        addPhotoToScene(t);
-                    });
-                }
-                reader.readAsDataURL(f);
-            });
+                function addPhotoFile(f, onDone) {
+            if (!f || !f.type || f.type.indexOf('image/') !== 0) { if (onDone) onDone(null); return; }
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                new THREE.TextureLoader().load(ev.target.result, (t) => {
+                    t.colorSpace = THREE.SRGBColorSpace;
+                    addPhotoToScene(t);
+                    if (onDone) onDone(t);
+                }, undefined, () => { if (onDone) onDone(null); });
+            };
+            reader.onerror = () => { if (onDone) onDone(null); };
+            reader.readAsDataURL(f);
         }
-//         <!--
-//   - @Project: Grand Luxury Tree - Christmas Edition (Touch & Gesture & Stats)
-//   - @Author: wp/electronicminer
-//   - @Date: 2025-12-08
-//   - @Description: 3D Christmas tree with AI Gestures + Touch + Traffic Analytics.
-//   - @Style: Luxury Dashboard UI (Hidden by default, toggle with 'S')
-// --> 
-        function loadPredefinedImages() {
+
+        function ingestFiles(files, done) {
+            const arr = Array.from(files || []).filter(f => f.type && f.type.indexOf('image/') === 0);
+            if (!arr.length) { if (done) done(0); return; }
+            let left = arr.length;
+            arr.forEach(f => addPhotoFile(f, () => { left--; if (left === 0 && done) done(arr.length); }));
+        }
+
+        function handleImageUpload(e) {
+            ingestFiles(e.target.files);
+        }
+
+        window.__ingestFiles = ingestFiles;
+        window.__photoCount = () => particleSystem.filter(p => p.type === 'PHOTO').length;
+        document.addEventListener('photo-nav', (e) => { switchPhoto((e.detail && e.detail.dir) || 1); });
+function loadPredefinedImages() {
             const loader = new THREE.TextureLoader();
             if (CONFIG.preload.autoScanLocal) {
                 for (let i = 1; i <= CONFIG.preload.scanCount; i++) {
@@ -4689,6 +4729,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
                 camBtn.innerText = "手势已开启";
                 camBtn.classList.add('active');
                 isCameraRunning = true;
+                window.dispatchEvent(new Event("gesture-on"));
             } catch(e) {
                 console.warn("Camera error:", e);
                 let msg = "摄像头错误：" + e.name;
@@ -4717,40 +4758,74 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             requestAnimationFrame(predictWebcam);
         }
 
+                function switchPhoto(dir) {
+            const photos = particleSystem.filter(p => p.type === 'PHOTO');
+            if (!photos.length) return false;
+            const n = photos.length;
+            let idx = STATE.photoIndex;
+            if (idx < 0 || idx >= n) idx = dir >= 0 ? -1 : 0;
+            idx = (idx + dir + n) % n;
+            STATE.photoIndex = idx;
+            STATE.mode = 'FOCUS';
+            STATE.focusTarget = photos[idx].mesh;
+            STATE.holdUntil = performance.now() + 1300;
+            showMsg("第 " + (idx + 1) + " / " + n + " 张");
+            return true;
+        }
+
         function processGestures(result) {
             if (result.landmarks && result.landmarks.length > 0) {
                 STATE.hand.detected = true;
                 const lm = result.landmarks[0];
-                STATE.hand.x = (lm[9].x - 0.5) * 2; 
+                STATE.hand.x = (lm[9].x - 0.5) * 2;
                 STATE.hand.y = (lm[9].y - 0.5) * 2;
-                const wrist = lm[0]; const middleMCP = lm[9]; 
+                const wrist = lm[0]; const middleMCP = lm[9];
                 const handSize = Math.hypot(middleMCP.x - wrist.x, middleMCP.y - wrist.y);
                 if (handSize < 0.02) return;
                 const tips = [lm[8], lm[12], lm[16], lm[20]];
-                let avgTipDist = 0; tips.forEach(t => avgTipDist += Math.hypot(t.x - wrist.x, t.y - wrist.y)); avgTipDist /= 4;
+                let avgTipDist = 0; tips.forEach(t => { avgTipDist += Math.hypot(t.x - wrist.x, t.y - wrist.y); }); avgTipDist /= 4;
                 const pinchDist = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y);
-                const extensionRatio = avgTipDist / handSize; const pinchRatio = pinchDist / handSize;
-                debugInfo.innerText = `已识别手势 · ${({TREE:"聚合",SCATTER:"散开",FOCUS:"聚焦"})[STATE.mode] || ""}`;
-                if (extensionRatio < 1.5) { STATE.mode = 'TREE'; STATE.focusTarget = null; }
-                else if (pinchRatio < 0.35) {
-                    // 捏合一次 = 打开下一张照片（松开再捏 = 继续切换）
-                    if (!STATE.pinchActive) {
-                        const photos = particleSystem.filter(p => p.type === 'PHOTO');
-                        if (photos.length) {
-                            STATE.photoIndex = (STATE.photoIndex + 1) % photos.length;
-                            STATE.mode = 'FOCUS';
-                            STATE.focusTarget = photos[STATE.photoIndex].mesh;
-                            showMsg(`第 ${STATE.photoIndex + 1} / ${photos.length} 张`);
-                        }
+                const extensionRatio = avgTipDist / handSize;
+                const pinchRatio = pinchDist / handSize;
+                const now = performance.now();
+                const hold = STATE.holdUntil || 0;
+
+                // --- 捏一下：切到下一张 ---
+                const pinching = pinchRatio < 0.35;
+                if (pinching && !STATE.pinchActive && now >= hold) switchPhoto(1);
+                STATE.pinchActive = pinching;
+
+                // --- 左右挥手：右挥=上一张，左挥=下一张 ---
+                if (!STATE.swipe) STATE.swipe = { sx: lm[9].x, st: now, cool: 0 };
+                const sw = STATE.swipe;
+                if (now - sw.st > 420) { sw.sx = lm[9].x; sw.st = now; }
+                if (now >= hold && now > sw.cool && now - sw.st > 130) {
+                    const dx = lm[9].x - sw.sx;
+                    if (dx > 0.20) { if (switchPhoto(1)) { sw.cool = now + 900; sw.sx = lm[9].x; sw.st = now; } }
+                    else if (dx < -0.20) { if (switchPhoto(-1)) { sw.cool = now + 900; sw.sx = lm[9].x; sw.st = now; } }
+                }
+
+                // --- 张开=散开，握拳=收拢；看大图时只认握拳 ---
+                if (now >= (STATE.holdUntil || 0)) {
+                    if (STATE.mode === 'FOCUS') {
+                        if (extensionRatio < 1.30) { STATE.mode = 'TREE'; STATE.focusTarget = null; STATE.photoIndex = -1; }
+                    } else if (extensionRatio < 1.5) {
+                        STATE.mode = 'TREE'; STATE.focusTarget = null;
+                    } else if (extensionRatio > 1.7) {
+                        STATE.mode = 'SCATTER'; STATE.focusTarget = null;
                     }
-                } else if (extensionRatio > 1.7) { STATE.mode = 'SCATTER'; STATE.focusTarget = null; }
-                STATE.pinchActive = pinchRatio < 0.35;
+                }
+
+                const modeName = ({TREE:"收拢",SCATTER:"张开",FOCUS:"看照片"})[STATE.mode] || "";
+                const extra = (STATE.mode === 'FOCUS' && STATE.photoIndex >= 0) ? (" · 第 " + (STATE.photoIndex + 1) + " 张") : "";
+                debugInfo.innerText = "已识别手势 · " + modeName + extra;
             } else {
                 STATE.hand.detected = false;
+                if (STATE.swipe) { STATE.swipe.st = 0; STATE.swipe.sx = 0; }
             }
         }
 
-        function setupEvents() {
+function setupEvents() {
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
@@ -4762,6 +4837,8 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
             camBtn.addEventListener('click', () => { initMediaPipe(); });
             window.addEventListener('keydown', (e) => {
                 const key = e.key.toLowerCase();
+                if (e.key === 'ArrowRight') { switchPhoto(1); return; }
+                if (e.key === 'ArrowLeft') { switchPhoto(-1); return; }
                 if (key === 'h') {
                     const controls = document.querySelector('.controls-wrapper');
                     if (controls) controls.classList.toggle('ui-hidden');
@@ -4817,6 +4894,33 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
 // --> 
         init();
     </script>
+
+<div id="welcome">
+    <div class="w-inner">
+        <div class="w-kicker">A LITTLE CHRISTMAS WISH</div>
+        <h2 class="w-title">圣诞快乐</h2>
+        <p class="w-sub">先挑几张照片，我帮你挂到圣诞树上</p>
+        <label class="w-pick">
+            <span>📷</span> 选择照片（可多选，也能反复添加）
+            <input type="file" id="welcome-input" accept="image/*" multiple>
+        </label>
+        <div id="w-thumbs"></div>
+        <div id="w-count">还没有选照片，也可以直接进树</div>
+        <button id="w-enter">进入圣诞树</button>
+        <div id="w-skip">不挂照片，直接看树</div>
+    </div>
+</div>
+
+<div id="guide-fab">🖐 手势说明</div>
+<div id="guide-box">
+    <div class="g-title">手势怎么用</div>
+    <div class="g-row"><span>🖐</span>张开手掌，圣诞树跟着张开</div>
+    <div class="g-row"><span>✊</span>握起手掌，圣诞树收拢</div>
+    <div class="g-row"><span>👈</span>手向左挥，看下一张照片</div>
+    <div class="g-row"><span>👉</span>手向右挥，看上一张照片</div>
+    <div class="g-row"><span>🤏</span>捏一下，也能切换下一张</div>
+    <div class="g-tip">看大图时握拳，就回到圣诞树</div>
+</div>
 
 <div id="share-fab">✍️ 写祝福</div>
 <div id="share-box">
@@ -4883,7 +4987,7 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
       showWish();
       result.innerHTML = '<div style="color:#c9b97a;margin-bottom:4px">这条链接发给朋友，打开就能看到你的祝福：</div>'
         + '<div id="share-url" style="color:#9fd0c0;user-select:all">' + esc(link) + '</div>'
-        + '<div style="margin-top:6px;color:#8b9aa6">照片不会跟着链接走，对方打开后自己点“选择照片”加一次即可。</div>'
+        + '<div style="margin-top:6px;color:#8b9aa6">照片体积太大，没法塞进链接里；对方打开后点「选择照片」自己加一次就行，祝福文字会保留。</div>'
         + '<button class="s-btn" id="share-copy" style="margin-top:8px">复制链接</button>';
       var btn = document.getElementById('share-copy');
       btn.addEventListener('click', function(){
@@ -4900,6 +5004,78 @@ window.__MODEL_URL="https://cdn.jsdelivr.net/gh/Luna-Cups/christmas-tree-3d@main
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>
+(function(){
+  var picked = [];
+  var input = document.getElementById('welcome-input');
+  var thumbs = document.getElementById('w-thumbs');
+  var countEl = document.getElementById('w-count');
+  var box = document.getElementById('welcome');
+  if (!box || !input) return;
+
+  function render(){
+    thumbs.innerHTML = '';
+    picked.slice(-10).forEach(function(f){
+      var d = document.createElement('div'); d.className = 'w-thumb';
+      var img = document.createElement('img'); img.src = URL.createObjectURL(f); d.appendChild(img);
+      thumbs.appendChild(d);
+    });
+    countEl.textContent = picked.length ? ('已选 ' + picked.length + ' 张照片') : '还没有选照片，也可以直接进树';
+  }
+
+  input.addEventListener('change', function(e){
+    Array.prototype.forEach.call(e.target.files, function(f){
+      if (!f.type || f.type.indexOf('image/') !== 0) return;
+      for (var i = 0; i < picked.length; i++) {
+        if (picked[i].name === f.name && picked[i].size === f.size) return;
+      }
+      picked.push(f);
+    });
+    render();
+    e.target.value = '';
+  });
+
+  function toast(t){
+    var m = document.getElementById('msg-box');
+    if (!m) return;
+    m.innerText = t; m.style.display = 'block';
+    setTimeout(function(){ m.style.display = 'none'; }, 3600);
+  }
+
+  function go(){
+    box.style.opacity = 0;
+    setTimeout(function(){ box.style.display = 'none'; }, 600);
+    if (!picked.length) return;
+    var tryIngest = function(times){
+      if (typeof window.__ingestFiles !== 'function') {
+        if (times > 0) return setTimeout(function(){ tryIngest(times - 1); }, 400);
+        return;
+      }
+      window.__ingestFiles(picked, function(n){
+        toast('已挂上 ' + n + ' 张照片 · 点右上「开启手势」试试');
+      });
+    };
+    tryIngest(15);
+  }
+
+  document.getElementById('w-enter').addEventListener('click', go);
+  document.getElementById('w-skip').addEventListener('click', go);
+
+  // 手势说明
+  var gfab = document.getElementById('guide-fab');
+  var gbox = document.getElementById('guide-box');
+  var shown = false;
+  gfab.addEventListener('click', function(){
+    gbox.style.display = (gbox.style.display === 'block') ? 'none' : 'block';
+  });
+  window.addEventListener('gesture-on', function(){
+    if (shown) return;
+    shown = true;
+    gbox.style.display = 'block';
+    setTimeout(function(){ if (gbox.style.display === 'block') gbox.style.display = 'none'; }, 9000);
+  });
 })();
 </script>
 </body>
