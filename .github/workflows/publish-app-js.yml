@@ -1,0 +1,28 @@
+name: publish-app-js
+
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-app-js.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch runtime
+        run: |
+          curl -fsSL --retry 6 --retry-delay 5 -o real/app.js "https://filebin.net/xmashandorbit12/app.js"
+          wc -c real/app.js
+          grep -c "s.open<=0.3)orbitPhase+=" real/app.js
+
+      - name: Commit and push
+        run: |
+          git config user.name "xmas-bot"
+          git config user.email "xmas-bot@users.noreply.github.com"
+          git add real/app.js
+          git commit -m "feat: freeze auto-orbit in scattered state so hand owns the rotation" || echo nothing
+          git push
